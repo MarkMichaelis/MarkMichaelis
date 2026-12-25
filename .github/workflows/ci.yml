@@ -1,0 +1,38 @@
+# Require the one check `ci-green`: it always reports, and it passes only when
+# the content check and its tests passed (issue #3).
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  # A push that a workflow makes starts no CI, so the rules sync starts it here.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  content:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - name: Test the content check
+        run: node --test .github/check-content.test.mjs
+      - name: Check the README and the chart pages
+        run: node .github/check-content.mjs
+
+  ci-green:
+    needs: content
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Pass only when the content check passed
+        env:
+          CONTENT_RESULT: ${{ needs.content.result }}
+        run: |
+          echo "content: $CONTENT_RESULT"
+          [ "$CONTENT_RESULT" = "success" ]
