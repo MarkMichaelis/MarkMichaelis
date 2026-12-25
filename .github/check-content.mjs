@@ -15,9 +15,11 @@ const problems = [];
 for (const file of files) {
   const path = join(root, file);
   const text = readFileSync(path, 'utf8');
+  // The code of a script can look like a link, so read only the tag itself.
+  const markup = text.replace(/(<script\b[^>]*>)[\s\S]*?<\/script>/gi, '$1');
   const links = [
-    ...text.matchAll(/\]\(\s*<?([^)\s>]+)/g),
-    ...text.matchAll(/<[^>]*\s(?:href|src)\s*=\s*["']([^"']+)["']/gi),
+    ...(extname(file) === '.md' ? markup.matchAll(/\]\(\s*<?([^)\s>]+)/g) : []),
+    ...markup.matchAll(/<[^>]*\s(?:href|src)\s*=\s*["']([^"']+)["']/gi),
   ].map(match => match[1]);
   for (const link of links) {
     if (/^([a-z][a-z0-9+.-]*:|\/\/|#)/i.test(link)) continue;
