@@ -31,6 +31,17 @@ test('refuses a link to a missing file', () => {
   assert.match(run.errors, /logo\.png leads to no file/);
 });
 
+test('does not read the code of a script as links', () => {
+  const run = check({ 'page.html': '<script>h.a[0](event); el.innerHTML = `<a href="${url}">x</a>`;</script>' });
+  assert.deepEqual(run, { code: 0, errors: '' });
+});
+
+test('refuses a page that links to a missing file', () => {
+  const run = check({ 'page.html': '<script>1;</script><img src="gone.png"><script src="gone.js"></script>' });
+  assert.match(run.errors, /gone\.png leads to no file/);
+  assert.match(run.errors, /gone\.js leads to no file/);
+});
+
 test('refuses a page with a broken script', () => {
   const run = check({ 'page.html': '<script>const a = ;</script>' });
   assert.equal(run.code, 1);
